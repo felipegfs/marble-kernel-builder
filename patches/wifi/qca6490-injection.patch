@@ -9823,7 +9823,7 @@ index da15d8b..531eece 100644
  
 diff --git a/qcom/opensource/wlan/qcacld-3.0/core/wma/src/wma_frame_inject.c b/qcom/opensource/wlan/qcacld-3.0/core/wma/src/wma_frame_inject.c
 new file mode 100644
-index 0000000..e2875ba
+index 0000000..8a00fef
 --- /dev/null
 +++ b/qcom/opensource/wlan/qcacld-3.0/core/wma/src/wma_frame_inject.c
 @@ -0,0 +1,2118 @@
@@ -10513,7 +10513,7 @@ index 0000000..e2875ba
 +	}
 +
 +	/* Check if there's high priority management traffic pending */
-+	if (iface->roaming_in_progress) {
++	if (wma_is_roam_in_progress(vdev_id)) {
 +		wma_debug("High priority operation in progress on vdev %u, deferring injection",
 +			  vdev_id);
 +		return false;
