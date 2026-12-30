@@ -42,9 +42,9 @@ echo "Applied ${PATCH_FILE} to ${MODULES_REPO}@${MODULES_REF}"
 make -C "${kernel_abs}" -j"${JOBS}" O="${out_abs}" ARCH="${ARCH}" \
   LLVM=1 LLVM_IAS=1 CC="${CC}" modules
 
-# Extra symvers must carry only module exports (cnss2/icnss2): the kernel
-# Module.symvers also lists vmlinux exports, which modpost then sees twice.
-grep -v "	vmlinux	" "${out_abs}/Module.symvers" > "${out_abs}/Module.symvers.wifi" || true
+# Extra symvers must carry only cnss2/icnss2 exports: the full kernel
+# Module.symvers makes modpost see vmlinux/module exports twice.
+grep -E "cnss2|icnss2" "${out_abs}/Module.symvers" > "${out_abs}/Module.symvers.wifi" || true
 
 # 3) Build only the qca6490 WLAN module.
 WLAN="$(pwd)/${MODULES_DIR}/qcom/opensource/wlan"
