@@ -98,6 +98,7 @@ on:
         default: image-only
         options:
           - image-only
+          - image-only+wifi
           - full
       toolchain:
         description: "Compiler toolchain (auto = preset recommended, e.g. llvm-22 for LOS)"
@@ -140,10 +141,6 @@ on:
         default: false
       use_env_container:
         description: "Run builds in pre-built GHCR marble-env-* containers (requires published public images)"
-        type: boolean
-        default: false
-      build_wifi_module:
-        description: "Also build qca_cld3_qca6490.ko with monitor-mode frame injection (aosp-pablo only)"
         type: boolean
         default: false
 
@@ -322,8 +319,8 @@ jobs:
       susfs_version: ${{ inputs.susfs_version }}
       susfs_kernel_branch: ${{ matrix.susfs_kernel_branch }}
       susfs_ref: ${{ inputs.susfs_ref }}
-      build_scope: ${{ inputs.build_scope }}
-      build_wifi_module: ${{ inputs.build_wifi_module }}
+      build_scope: ${{ inputs.build_scope == 'image-only+wifi' && 'image-only' || inputs.build_scope }}
+      build_wifi_module: ${{ inputs.build_scope == 'image-only+wifi' }}
       toolchain: ${{ inputs.toolchain }}
       lto: ${{ inputs.lto }}
       enable_ccache: ${{ inputs.enable_ccache }}
@@ -361,8 +358,8 @@ jobs:
       susfs_version: ${{ inputs.susfs_version }}
       susfs_kernel_branch: ${{ matrix.susfs_kernel_branch }}
       susfs_ref: ${{ inputs.susfs_ref }}
-      build_scope: ${{ inputs.build_scope }}
-      build_wifi_module: ${{ inputs.build_wifi_module }}
+      build_scope: ${{ inputs.build_scope == 'image-only+wifi' && 'image-only' || inputs.build_scope }}
+      build_wifi_module: ${{ inputs.build_scope == 'image-only+wifi' }}
       toolchain: ${{ inputs.toolchain }}
       lto: ${{ inputs.lto }}
       enable_ccache: ${{ inputs.enable_ccache }}
@@ -400,8 +397,8 @@ jobs:
       susfs_version: ${{ inputs.susfs_version }}
       susfs_kernel_branch: ${{ matrix.susfs_kernel_branch }}
       susfs_ref: ${{ inputs.susfs_ref }}
-      build_scope: ${{ inputs.build_scope }}
-      build_wifi_module: ${{ inputs.build_wifi_module }}
+      build_scope: ${{ inputs.build_scope == 'image-only+wifi' && 'image-only' || inputs.build_scope }}
+      build_wifi_module: ${{ inputs.build_scope == 'image-only+wifi' }}
       toolchain: ${{ inputs.toolchain }}
       lto: ${{ inputs.lto }}
       enable_ccache: ${{ inputs.enable_ccache }}
@@ -440,8 +437,8 @@ jobs:
       susfs_version: ${{ inputs.susfs_version }}
       susfs_kernel_branch: ${{ matrix.susfs_kernel_branch }}
       susfs_ref: ${{ inputs.susfs_ref }}
-      build_scope: ${{ inputs.build_scope }}
-      build_wifi_module: ${{ inputs.build_wifi_module }}
+      build_scope: ${{ inputs.build_scope == 'image-only+wifi' && 'image-only' || inputs.build_scope }}
+      build_wifi_module: ${{ inputs.build_scope == 'image-only+wifi' }}
       toolchain: ${{ inputs.toolchain }}
       lto: ${{ inputs.lto }}
       enable_ccache: ${{ inputs.enable_ccache }}
@@ -487,7 +484,7 @@ jobs:
       - name: Generate combined matrix summary
         id: summary
         env:
-          BUILD_SCOPE: ${{ inputs.build_scope }}
+          BUILD_SCOPE: ${{ inputs.build_scope == 'image-only+wifi' && 'image-only' || inputs.build_scope }}
           MATRIX_ARTIFACTS_DIR: matrix-artifacts
           MATRIX_SUMMARY: matrix-summary.md
           EXPECTED_JOBS: ${{ needs.setup.outputs.total_jobs }}
@@ -608,7 +605,7 @@ jobs:
 
       - name: Verify artifacts and prepare release
         env:
-          BUILD_SCOPE: ${{ inputs.build_scope }}
+          BUILD_SCOPE: ${{ inputs.build_scope == 'image-only+wifi' && 'image-only' || inputs.build_scope }}
           MATRIX_ARTIFACTS_DIR: matrix-artifacts
           MATRIX_SUMMARY: matrix-summary.md
           RELEASE_ASSETS_FILE: release-assets.txt
