@@ -9823,7 +9823,7 @@ index da15d8b..531eece 100644
  
 diff --git a/qcom/opensource/wlan/qcacld-3.0/core/wma/src/wma_frame_inject.c b/qcom/opensource/wlan/qcacld-3.0/core/wma/src/wma_frame_inject.c
 new file mode 100644
-index 0000000..6f0e87e
+index 0000000..e2875ba
 --- /dev/null
 +++ b/qcom/opensource/wlan/qcacld-3.0/core/wma/src/wma_frame_inject.c
 @@ -0,0 +1,2118 @@
@@ -11244,8 +11244,8 @@ index 0000000..6f0e87e
 +		return QDF_STATUS_E_AGAIN;
 +	}
 +
-+	if (wma_handle->interfaces[vdev_id].mhz)
-+		tx_chanfreq = wma_handle->interfaces[vdev_id].mhz;
++	if (wma_handle->interfaces[vdev_id].ch_freq)
++		tx_chanfreq = wma_handle->interfaces[vdev_id].ch_freq;
 +
 +	if (req->frame_len)
 +		fc0 = req->frame_data[0];
@@ -11918,7 +11918,7 @@ index 0000000..6f0e87e
 +	}
 +
 +	/* Verify VDEV state */
-+	if (!wma_handle->interfaces[vdev_id].handle) {
++	if (!wma_handle->interfaces[vdev_id].vdev) {
 +		wma_warn("VDEV %u is not active", vdev_id);
 +		return QDF_STATUS_E_INVAL;
 +	}
