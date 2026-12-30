@@ -1728,7 +1728,7 @@ index d007e8c..41e0417 100644
  	qdf_list_t blocked_scan_request_q;
  	qdf_mutex_t blocked_scan_request_q_lock;
 diff --git a/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_cfg80211.c b/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_cfg80211.c
-index 9ad919d..bc24a5e 100644
+index 9ad919d..dbb0c2b 100644
 --- a/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_cfg80211.c
 +++ b/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_cfg80211.c
 @@ -30,6 +30,8 @@
@@ -1750,174 +1750,7 @@ index 9ad919d..bc24a5e 100644
  #include "sme_api.h"
  #include "wlan_hdd_thermal.h"
  #include <ol_defines.h>
-@@ -7536,6 +7541,26 @@ void hdd_send_roam_scan_ch_list_event(struct hdd_context *hdd_ctx,
- 	 (((data_snr_weight) & 0xff) << 8) | \
- 	 ((ack_snr_weight) & 0xff))
- 
-+#define ANT_DIV_SET_PROBE_THRESHOLD(wlan_probe_thre, bt_probe_thre) \
-+	((1 << 30) | \
-+	 (((wlan_probe_thre) & 0x1fff) << 13) | \
-+	 ((bt_probe_thre) & 0x1fff))
-+
-+#define ANT_DIV_SET_PROBE_CNT(wlan_probe_cnt, bt_probe_cnt) \
-+	((1 << 31) | \
-+	 (((wlan_probe_cnt) & 0x1fff) << 13) | \
-+	 ((bt_probe_cnt) & 0x1fff))
-+
-+#define ANT_DIV_SET_RSSI_DIFF(wlan_rssi_diff, bt_rssi_diff) \
-+	((1 << 27) | \
-+	 (((wlan_rssi_diff) & 0x1fff) << 13) | \
-+	 ((bt_rssi_diff) & 0x1fff))
-+
-+#define ANT_DIV_PROBE_WLAN_RSSI_THRESHOLD \
-+	QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_PROBE_WLAN_RSSI_THRESHOLD
-+#define ANT_DIV_PROBE_BT_RSSI_THRESHOLD \
-+	QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_PROBE_BT_RSSI_THRESHOLD
-+
- #define RX_REORDER_TIMEOUT_VOICE \
- 	QCA_WLAN_VENDOR_ATTR_CONFIG_RX_REORDER_TIMEOUT_VOICE
- #define RX_REORDER_TIMEOUT_VIDEO \
-@@ -7609,6 +7634,18 @@ const struct nla_policy wlan_hdd_wifi_config_policy[
- 		.type = NLA_U32},
- 	[QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_ACK_SNR_WEIGHT] = {
- 		.type = NLA_U32},
-+	[QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_PROBE_COUNT_WLAN] = {
-+		.type = NLA_U16},
-+	[QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_PROBE_COUNT_BT] = {
-+		.type = NLA_U16},
-+	[QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_PROBE_WLAN_RSSI_THRESHOLD] = {
-+		.type = NLA_U16},
-+	[QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_PROBE_BT_RSSI_THRESHOLD] = {
-+		.type = NLA_U16},
-+	[QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_SWITCH_WLAN_RSSI_DIFF] = {
-+		.type = NLA_U16},
-+	[QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_SWITCH_BT_RSSI_DIFF] = {
-+		.type = NLA_U16},
- 	[QCA_WLAN_VENDOR_ATTR_CONFIG_RESTRICT_OFFCHANNEL] = {.type = NLA_U8},
- 	[RX_REORDER_TIMEOUT_VOICE] = {.type = NLA_U32},
- 	[RX_REORDER_TIMEOUT_VIDEO] = {.type = NLA_U32},
-@@ -8619,6 +8656,110 @@ static int hdd_config_ant_div_snr_weight(struct hdd_adapter *adapter,
- 	return errno;
- }
- 
-+static int hdd_config_ant_probe_count(struct hdd_adapter *adapter,
-+				      struct nlattr *tb[])
-+{
-+	struct nlattr *wlan_cnt_attr =
-+		tb[QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_PROBE_COUNT_WLAN];
-+	struct nlattr *bt_cnt_attr =
-+		tb[QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_PROBE_COUNT_BT];
-+	uint16_t wlan_cnt, bt_cnt;
-+	uint32_t ant_probe_cnt;
-+	int errno;
-+
-+	/* nothing to do if neither attribute is present */
-+	if (!wlan_cnt_attr && !bt_cnt_attr)
-+		return 0;
-+
-+	/* if one is present, both must be present */
-+	if (!wlan_cnt_attr || !bt_cnt_attr) {
-+		hdd_err("Missing attribute for %s",
-+			bt_cnt_attr ? "WLAN" : "BT");
-+		return -EINVAL;
-+	}
-+
-+	wlan_cnt = nla_get_u16(wlan_cnt_attr);
-+	bt_cnt = nla_get_u16(bt_cnt_attr);
-+	ant_probe_cnt = ANT_DIV_SET_PROBE_CNT(wlan_cnt, bt_cnt);
-+	hdd_debug("ant probe count: %x", ant_probe_cnt);
-+	errno = wma_cli_set_command(adapter->vdev_id,
-+				    WMI_PDEV_PARAM_ANT_DIV_USRCFG,
-+				    ant_probe_cnt, PDEV_CMD);
-+	if (errno)
-+		hdd_err("Failed to set ant probe count, %d", errno);
-+
-+	return errno;
-+}
-+
-+static int hdd_config_ant_probe_threshold(struct hdd_adapter *adapter,
-+					  struct nlattr *tb[])
-+{
-+	struct nlattr *wlan_thre_attr = tb[ANT_DIV_PROBE_WLAN_RSSI_THRESHOLD];
-+	struct nlattr *bt_thre_attr = tb[ANT_DIV_PROBE_BT_RSSI_THRESHOLD];
-+	uint16_t wlan_threshold, bt_threshold;
-+	uint32_t ant_probe_threshold;
-+	int errno;
-+
-+	/* nothing to do if neither attribute is present */
-+	if (!wlan_thre_attr && !bt_thre_attr)
-+		return 0;
-+
-+	/* if one is present, both must be present */
-+	if (!wlan_thre_attr || !bt_thre_attr) {
-+		hdd_err("Missing attribute for %s",
-+			bt_thre_attr ? "WLAN" : "BT");
-+		return -EINVAL;
-+	}
-+
-+	wlan_threshold = nla_get_u16(wlan_thre_attr);
-+	bt_threshold = nla_get_u16(bt_thre_attr);
-+	ant_probe_threshold = ANT_DIV_SET_PROBE_THRESHOLD(wlan_threshold,
-+							  bt_threshold);
-+	hdd_debug("ant probe threshold: %x", ant_probe_threshold);
-+	errno = wma_cli_set_command(adapter->vdev_id,
-+				    WMI_PDEV_PARAM_ANT_DIV_USRCFG,
-+				    ant_probe_threshold, PDEV_CMD);
-+	if (errno)
-+		hdd_err("Failed to set ant probe threshold, %d", errno);
-+
-+	return errno;
-+}
-+
-+static int hdd_config_ant_div_switch_rssi_diff(struct hdd_adapter *adapter,
-+						struct nlattr *tb[])
-+{
-+	struct nlattr *wlan_rssi_diff_attr =
-+		tb[QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_SWITCH_WLAN_RSSI_DIFF];
-+	struct nlattr *bt_rssi_diff_attr =
-+		tb[QCA_WLAN_VENDOR_ATTR_CONFIG_ANT_DIV_SWITCH_BT_RSSI_DIFF];
-+	uint16_t wlan_rssi_diff, bt_rssi_diff;
-+	uint32_t ant_rssi_diff;
-+	int errno;
-+
-+	/* nothing to do if neither attribute is present */
-+	if (!wlan_rssi_diff_attr && !bt_rssi_diff_attr)
-+		return 0;
-+
-+	/* if one is present, both must be present */
-+	if (!wlan_rssi_diff_attr || !bt_rssi_diff_attr) {
-+		hdd_err("Missing attribute for %s",
-+			bt_rssi_diff_attr ? "WLAN" : "BT");
-+		return -EINVAL;
-+	}
-+
-+	wlan_rssi_diff = nla_get_u16(wlan_rssi_diff_attr);
-+	bt_rssi_diff = nla_get_u16(bt_rssi_diff_attr);
-+	ant_rssi_diff = ANT_DIV_SET_RSSI_DIFF(wlan_rssi_diff, bt_rssi_diff);
-+	hdd_debug("ant rssi diff: %x", ant_rssi_diff);
-+	errno = wma_cli_set_command(adapter->vdev_id,
-+				    WMI_PDEV_PARAM_ANT_DIV_USRCFG,
-+				    ant_rssi_diff, PDEV_CMD);
-+	if (errno)
-+		hdd_err("Failed to set ant rssi diff, %d", errno);
-+
-+	return errno;
-+}
-+
- static int hdd_config_fine_time_measurement(struct hdd_adapter *adapter,
- 					    const struct nlattr *attr)
- {
-@@ -10946,6 +11087,9 @@ static const interdependent_setter_fn interdependent_setters[] = {
- 	hdd_config_mpdu_aggregation,
- 	hdd_config_ant_div_period,
- 	hdd_config_ant_div_snr_weight,
-+	hdd_config_ant_probe_count,
-+	hdd_config_ant_probe_threshold,
-+	hdd_config_ant_div_switch_rssi_diff,
- 	wlan_hdd_cfg80211_wifi_set_reorder_timeout,
- 	wlan_hdd_cfg80211_wifi_set_rx_blocksize,
- 	hdd_config_msdu_aggregation,
-@@ -18279,6 +18423,9 @@ const struct wiphy_vendor_command hdd_wiphy_vendor_commands[] = {
+@@ -18279,6 +18284,9 @@ const struct wiphy_vendor_command hdd_wiphy_vendor_commands[] = {
  	FEATURE_DISA_VENDOR_COMMANDS
  	FEATURE_TDLS_VENDOR_COMMANDS
  	FEATURE_SAR_LIMITS_VENDOR_COMMANDS
@@ -1927,7 +1760,7 @@ index 9ad919d..bc24a5e 100644
  	BCN_RECV_FEATURE_VENDOR_COMMANDS
  	FEATURE_VENDOR_SUBCMD_SET_TRACE_LEVEL
  #ifdef WLAN_FEATURE_LINK_LAYER_STATS
-@@ -20204,6 +20351,32 @@ static int __wlan_hdd_cfg80211_change_iface(struct wiphy *wiphy,
+@@ -20204,6 +20212,32 @@ static int __wlan_hdd_cfg80211_change_iface(struct wiphy *wiphy,
  		  qdf_opmode_str(adapter->device_mode),
  		  qdf_opmode_str(new_mode));
  
@@ -1960,79 +1793,7 @@ index 9ad919d..bc24a5e 100644
  	errno = hdd_trigger_psoc_idle_restart(hdd_ctx);
  	if (errno) {
  		hdd_err("Failed to restart psoc; errno:%d", errno);
-@@ -23669,6 +23842,71 @@ int wlan_hdd_change_hw_mode_for_given_chnl(struct hdd_adapter *adapter,
- }
- 
- #ifdef FEATURE_MONITOR_MODE_SUPPORT
-+/**
-+ * wlan_hdd_cfg80211_get_channel() - Report current operating channel
-+ * @wiphy: wiphy handle
-+ * @wdev: wireless_dev handle
-+ * @chandef: output channel definition
-+ *
-+ * Required by nl80211 (NL80211_CMD_GET_INTERFACE) and wext (SIOCGIWFREQ)
-+ * so that tools like aireplay-ng / mdk3 can determine the current channel.
-+ *
-+ * Return: 0 on success, -ENODATA if no channel is set.
-+ */
-+static int wlan_hdd_cfg80211_get_channel(struct wiphy *wiphy,
-+					 struct wireless_dev *wdev,
-+					 struct cfg80211_chan_def *chandef)
-+{
-+	struct hdd_adapter *adapter = WLAN_HDD_GET_PRIV_PTR(wdev->netdev);
-+	struct hdd_station_ctx *sta_ctx;
-+	struct hdd_mon_set_ch_info *ch_info;
-+	struct ieee80211_channel *chan;
-+	uint32_t freq;
-+
-+	if (!adapter)
-+		return -ENODATA;
-+
-+	/* Primary source: adapter->mon_chan_freq (set by both boot-time
-+	 * monitor mode and cfg80211 set_monitor_channel).
-+	 */
-+	freq = adapter->mon_chan_freq;
-+
-+	/* Fallback: station context ch_info (set by hdd_mon_select_cbmode
-+	 * in the roam callback path).
-+	 */
-+	if (!freq) {
-+		sta_ctx = WLAN_HDD_GET_STATION_CTX_PTR(adapter);
-+		ch_info = &sta_ctx->ch_info;
-+		freq = ch_info->freq;
-+	}
-+
-+	if (!freq)
-+		return -ENODATA;
-+
-+	chan = ieee80211_get_channel(wiphy, freq);
-+	if (!chan)
-+		return -ENODATA;
-+
-+	cfg80211_chandef_create(chandef, chan, NL80211_CHAN_NO_HT);
-+
-+	/* Upgrade width if we know the bandwidth */
-+	switch (adapter->mon_bandwidth) {
-+	case CH_WIDTH_40MHZ:
-+		chandef->width = NL80211_CHAN_WIDTH_40;
-+		break;
-+	case CH_WIDTH_80MHZ:
-+		chandef->width = NL80211_CHAN_WIDTH_80;
-+		break;
-+	case CH_WIDTH_160MHZ:
-+		chandef->width = NL80211_CHAN_WIDTH_160;
-+		break;
-+	default:
-+		break;
-+	}
-+
-+	return 0;
-+}
-+
- /**
-  * wlan_hdd_cfg80211_set_mon_ch() - Set monitor mode capture channel
-  * @wiphy: Handle to struct wiphy to get handle to module context.
-@@ -23820,6 +24058,9 @@ static int __wlan_hdd_cfg80211_set_mon_ch(struct wiphy *wiphy,
+@@ -23820,6 +23854,9 @@ static int __wlan_hdd_cfg80211_set_mon_ch(struct wiphy *wiphy,
  		return qdf_status_to_os_return(status);
  	}
  
@@ -2042,14 +1803,40 @@ index 9ad919d..bc24a5e 100644
  	hdd_exit();
  
  	return 0;
-@@ -25342,6 +25583,7 @@ static struct cfg80211_ops wlan_hdd_cfg80211_ops = {
- #endif
- #ifdef FEATURE_MONITOR_MODE_SUPPORT
- 	.set_monitor_channel = wlan_hdd_cfg80211_set_mon_ch,
-+	.get_channel = wlan_hdd_cfg80211_get_channel,
- #endif
- #if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 5, 0)) || \
- 	defined(CFG80211_ABORT_SCAN)
+@@ -24752,6 +24789,33 @@ static int __wlan_hdd_cfg80211_get_channel(struct wiphy *wiphy,
+ 	if (wlan_hdd_validate_context(hdd_ctx))
+ 		return -EINVAL;
+ 
++#ifdef FEATURE_MONITOR_MODE_SUPPORT
++	if (adapter->device_mode == QDF_MONITOR_MODE) {
++		struct ieee80211_channel *chan;
++
++		if (!adapter->mon_chan_freq)
++			return -ENODATA;
++		chan = ieee80211_get_channel(wiphy, adapter->mon_chan_freq);
++		if (!chan)
++			return -ENODATA;
++		cfg80211_chandef_create(chandef, chan, NL80211_CHAN_NO_HT);
++		switch (adapter->mon_bandwidth) {
++		case CH_WIDTH_40MHZ:
++			chandef->width = NL80211_CHAN_WIDTH_40;
++			break;
++		case CH_WIDTH_80MHZ:
++			chandef->width = NL80211_CHAN_WIDTH_80;
++			break;
++		case CH_WIDTH_160MHZ:
++			chandef->width = NL80211_CHAN_WIDTH_160;
++			break;
++		default:
++			break;
++		}
++		return 0;
++	}
++#endif
++
+ 	if ((adapter->device_mode == QDF_STA_MODE) ||
+ 	    (adapter->device_mode == QDF_P2P_CLIENT_MODE)) {
+ 		struct hdd_station_ctx *sta_ctx;
 diff --git a/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_frame_inject.c b/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_frame_inject.c
 new file mode 100644
 index 0000000..06892d4
@@ -9142,7 +8929,7 @@ index 6110916..f2da2bc 100644
  module_param_cb(timer_multiplier, &timer_multiplier_ops, NULL, 0644);
 -
 diff --git a/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_rx_monitor.c b/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_rx_monitor.c
-index d64177f..eda54ca 100644
+index d64177f..3961557 100644
 --- a/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_rx_monitor.c
 +++ b/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_rx_monitor.c
 @@ -25,6 +25,9 @@
@@ -9166,7 +8953,7 @@ index d64177f..eda54ca 100644
  
  	hdd_enter_dev(dev);
  
-@@ -107,7 +114,58 @@ int hdd_enable_monitor_mode(struct net_device *dev)
+@@ -107,7 +114,19 @@ int hdd_enable_monitor_mode(struct net_device *dev)
  	if (vdev_id < 0)
  		return -EINVAL;
  
@@ -9184,71 +8971,9 @@ index d64177f..eda54ca 100644
 +#endif
 +
 +	return ret;
-+}
-+
-+/**
-+ * hdd_disable_monitor_mode() - Disable monitor mode
-+ * @dev: Pointer to the net_device structure
-+ *
-+ * This function disables monitor mode configuration on the hardware
-+ * and also disables frame injection if it was enabled.
-+ *
-+ * Return: 0 for success; non-zero for failure
-+ */
-+int hdd_disable_monitor_mode(struct net_device *dev)
-+{
-+	void *soc = cds_get_context(QDF_MODULE_ID_SOC);
-+	uint8_t vdev_id;
-+	int ret;
-+#ifdef FEATURE_FRAME_INJECTION_SUPPORT
-+	struct hdd_adapter *adapter = WLAN_HDD_GET_PRIV_PTR(dev);
-+#endif
-+
-+	hdd_enter_dev(dev);
-+
-+	vdev_id = cdp_get_mon_vdev_from_pdev(soc, OL_TXRX_PDEV_ID);
-+	if (vdev_id < 0)
-+		return -EINVAL;
-+
-+#ifdef FEATURE_FRAME_INJECTION_SUPPORT
-+	/* Disable frame injection when monitor mode is disabled */
-+	if (adapter) {
-+		if (QDF_IS_STATUS_ERROR(hdd_frame_inject_disable(adapter))) {
-+			hdd_warn("Failed to disable frame injection");
-+			/* Continue with monitor mode disable */
-+		}
-+	}
-+#endif
-+
-+	ret = cdp_set_monitor_mode(soc, vdev_id, true);
-+
-+	return ret;
  }
  
  int hdd_disable_monitor_mode(void)
-diff --git a/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_rx_monitor.h b/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_rx_monitor.h
-index d3b96d8..ad6443c 100644
---- a/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_rx_monitor.h
-+++ b/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_rx_monitor.h
-@@ -31,6 +31,7 @@ struct ol_txrx_ops;
-  * Returns: None
-  */
- void hdd_monitor_set_rx_monitor_cb(struct ol_txrx_ops *txrx,
-+int hdd_disable_monitor_mode(struct net_device *dev);
- 				ol_txrx_rx_mon_fp rx_monitor_cb);
- 
- /**
-@@ -41,6 +42,10 @@ void hdd_monitor_set_rx_monitor_cb(struct ol_txrx_ops *txrx,
-  * Returns: None
-  */
- void hdd_rx_monitor_callback(ol_osif_vdev_handle vdev,
-+static inline int hdd_disable_monitor_mode(struct net_device *dev)
-+{
-+	return 0;
-+}
- 				qdf_nbuf_t mpdu,
- 				void *rx_status);
- /**
 diff --git a/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_tx_rx.c b/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_tx_rx.c
 index 9987053..d7c0f03 100644
 --- a/qcom/opensource/wlan/qcacld-3.0/core/hdd/src/wlan_hdd_tx_rx.c
