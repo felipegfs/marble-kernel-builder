@@ -142,6 +142,10 @@ on:
         description: "Run builds in pre-built GHCR marble-env-* containers (requires published public images)"
         type: boolean
         default: false
+      build_wifi_module:
+        description: "Also build qca_cld3_qca6490.ko with monitor-mode frame injection (aosp-pablo only)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -319,6 +323,7 @@ jobs:
       susfs_kernel_branch: ${{ matrix.susfs_kernel_branch }}
       susfs_ref: ${{ inputs.susfs_ref }}
       build_scope: ${{ inputs.build_scope }}
+      build_wifi_module: ${{ inputs.build_wifi_module }}
       toolchain: ${{ inputs.toolchain }}
       lto: ${{ inputs.lto }}
       enable_ccache: ${{ inputs.enable_ccache }}
@@ -357,6 +362,7 @@ jobs:
       susfs_kernel_branch: ${{ matrix.susfs_kernel_branch }}
       susfs_ref: ${{ inputs.susfs_ref }}
       build_scope: ${{ inputs.build_scope }}
+      build_wifi_module: ${{ inputs.build_wifi_module }}
       toolchain: ${{ inputs.toolchain }}
       lto: ${{ inputs.lto }}
       enable_ccache: ${{ inputs.enable_ccache }}
@@ -395,6 +401,7 @@ jobs:
       susfs_kernel_branch: ${{ matrix.susfs_kernel_branch }}
       susfs_ref: ${{ inputs.susfs_ref }}
       build_scope: ${{ inputs.build_scope }}
+      build_wifi_module: ${{ inputs.build_wifi_module }}
       toolchain: ${{ inputs.toolchain }}
       lto: ${{ inputs.lto }}
       enable_ccache: ${{ inputs.enable_ccache }}
@@ -434,6 +441,7 @@ jobs:
       susfs_kernel_branch: ${{ matrix.susfs_kernel_branch }}
       susfs_ref: ${{ inputs.susfs_ref }}
       build_scope: ${{ inputs.build_scope }}
+      build_wifi_module: ${{ inputs.build_wifi_module }}
       toolchain: ${{ inputs.toolchain }}
       lto: ${{ inputs.lto }}
       enable_ccache: ${{ inputs.enable_ccache }}
