@@ -1,6 +1,6 @@
 [project]
 name = "marble-kernel-builder"
-version = "0.0.0"
+version = "0.0.1"
 description = "CI-driven AnyKernel3 kernel builder for Poco F5 (marblein) and Redmi Note 12 Turbo (marble)"
 requires-python = ">=3.10"
 

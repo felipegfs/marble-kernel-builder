@@ -125,6 +125,12 @@
       "vendor/debugfs.config"
     ],
     "recommended_toolchain": "llvm-22.1.8",
-    "notes": "GitHub org aosp-pablo SM8450 kernel (Marble Development), default branch 17 (5.10.269). LOS-based custom ROMs only. Needs llvm-22.1.8 (armv9 flags)."
+    "notes": "GitHub org aosp-pablo SM8450 kernel (Marble Development), default branch 17 (5.10.269). LOS-based custom ROMs only. Needs llvm-22.1.8 (armv9 flags).",
+
+    "source_patches": {
+    "enabled": true,
+    "dir": "patches/kernel-sources/aosp-pablo-17",
+    "match_refs": ["17"]
+    }
   }
 }
