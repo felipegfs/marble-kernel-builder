@@ -110,7 +110,7 @@ index 03a3eb9..a7158b4 100644
  
 diff --git a/qcom/opensource/wlan/qcacld-3.0/core/hdd/inc/wlan_hdd_frame_inject.h b/qcom/opensource/wlan/qcacld-3.0/core/hdd/inc/wlan_hdd_frame_inject.h
 new file mode 100644
-index 0000000..8b4791e
+index 0000000..c3bfb0b
 --- /dev/null
 +++ b/qcom/opensource/wlan/qcacld-3.0/core/hdd/inc/wlan_hdd_frame_inject.h
 @@ -0,0 +1,717 @@
@@ -196,9 +196,9 @@ index 0000000..8b4791e
 +#define HDD_FRAME_INJECT_NL_MCAST_GRP    "inject_events"
 +
 +/* Vendor command IDs for frame injection (using available range) */
-+#define QCA_NL80211_VENDOR_SUBCMD_FRAME_INJECT        200
-+#define QCA_NL80211_VENDOR_SUBCMD_FRAME_INJECT_STATS  201
-+#define QCA_NL80211_VENDOR_SUBCMD_FRAME_INJECT_RESET  202
++#define QCA_NL80211_VENDOR_SUBCMD_FRAME_INJECT        220
++#define QCA_NL80211_VENDOR_SUBCMD_FRAME_INJECT_STATS  221
++#define QCA_NL80211_VENDOR_SUBCMD_FRAME_INJECT_RESET  222
 +
 +/* Vendor command definitions */
 +#define FEATURE_FRAME_INJECTION_VENDOR_COMMANDS \
