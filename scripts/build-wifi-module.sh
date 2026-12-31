@@ -42,9 +42,8 @@ echo "Applied ${PATCH_FILE} to ${MODULES_REPO}@${MODULES_REF}"
 make -C "${kernel_abs}" -j"${JOBS}" O="${out_abs}" ARCH="${ARCH}" \
   LLVM=1 LLVM_IAS=1 CC="${CC}" modules
 
-# Extra symvers must carry only cnss2/icnss2 exports: the full kernel
-# Module.symvers makes modpost see vmlinux/module exports twice.
-grep -E "cnss2|icnss2" "${out_abs}/Module.symvers" > "${out_abs}/Module.symvers.wifi" || true
+# No KBUILD_EXTRA_SYMBOLS: modpost already reads the in-tree
+# Module.symvers from the out dir; passing it again duplicates exports.
 
 # 3) Build only the qca6490 WLAN module.
 WLAN="$(pwd)/${MODULES_DIR}/qcom/opensource/wlan"
@@ -57,8 +56,7 @@ make -C "${kernel_abs}" -j"${JOBS}" O="${out_abs}" ARCH="${ARCH}" \
   WLAN_FW_API="${WLAN}/fw-api" \
   WLAN_PROFILE=qca6490 DYNAMIC_SINGLE_CHIP=qca6490 \
   MODNAME=qca_cld3_qca6490 DEVNAME=qca6490 \
-  CONFIG_QCA_CLD_WLAN=m \
-  KBUILD_EXTRA_SYMBOLS="${out_abs}/Module.symvers.wifi"
+  CONFIG_QCA_CLD_WLAN=m
 
 ko="$(find "${WLAN}/qcacld-3.0" -name 'qca_cld3_qca6490.ko' -print -quit)"
 if [[ -z "${ko}" || ! -s "${ko}" ]]; then
